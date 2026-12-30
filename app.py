@@ -73,6 +73,13 @@ def register_user(username, password):
                 return 'Username already exists'
 
 
+def user_exists(username):
+    with db_lock:
+        with get_db() as conn:
+            row = conn.execute('SELECT 1 FROM users WHERE username = %s', (username,)).fetchone()
+    return row is not None
+
+
 def check_user(username, password):
     with db_lock:
         with get_db() as conn:
@@ -94,7 +101,7 @@ def handle_client(conn, addr):
         conn.sendall(b'Password: ')
         username = conn.recv(1024).decode().strip()
 
-        if not check_user(username, username):
+        if not user_exists(username):
             print(f'[TCP] Rejected webproxy username: {username!r} | IP: {addr}')
             conn.sendall(b'Access denied.\n')
             return
