@@ -1,1 +1,4 @@
 Flask==2.3.3
+flask_cors
+requests
+psycopg[binary]>=3.2

@@ -17,17 +17,19 @@ The system allows remote clients to connect to the server through **TCP**, while
 
 ## 🚀 How it Works
 
-1. A **TCP client** connects to the server at `opentty.fun:4096`.
+1. Create an account at `/cli/register` with just a **username** and **password** (stored in PostgreSQL via `DATABASE_URL`).
 
-   * It provides a password upon connection.
-   * It receives back a **unique session ID** (`conn_id`).
+2. A **TCP client** connects to the server at `opentty.fun:4096`.
 
-2. The operator accesses `http://opentty.fun/cli/` in the browser.
+   * It receives the legacy `Password: ` banner and sends its **WebProxy username**.
+   * The server checks that username/password pair in PostgreSQL; on a mismatch it replies `Access denied.` and closes the connection.
+   * If approved, it receives back a **unique session ID** (`conn_id`).
 
-   * Enters the `conn_id` and the corresponding password.
-   * If approved, an **interactive web terminal** opens.
+3. The operator logs in at `http://opentty.fun/cli/` with the site credentials and sees **only their own devices**.
 
-3. The panel uses **long polling** (`/cli/receive`) to display client output in real time.
+   * Select a device to open the interactive web terminal.
+
+4. The panel uses **long polling** (`/cli/receive`) to display client output in real time.
 
    * Commands are sent via `/cli/send`.
    * Active sessions are controlled via `/cli/session`.
@@ -36,13 +38,15 @@ The system allows remote clients to connect to the server through **TCP**, while
 
 ## 🖥️ Screens
 
-### 🔑 Login
+### 🔑 Login / Register
 
-* URL: `/cli/`
-* Fields:
+* URL: `/cli/`, `/cli/register`
+* Fields: **Username**, **Password**
 
-  * **Connection ID**
-  * **Password**
+### 💻 Devices
+
+* URL: `/cli/devices`
+* Lists online devices registered with the same WebProxy username and their session IDs.
 
 ### 💻 Terminal
 
@@ -62,44 +66,57 @@ The system allows remote clients to connect to the server through **TCP**, while
 ### Web CLI
 
 * `GET /cli/` → Login page
-* `POST /cli/login` → Session authentication
+* `POST /cli/register` → Create account (username + password)
+* `POST /cli/login` → Site authentication
+* `GET /cli/devices` → Devices belonging to the logged-in account
+* `POST /cli/select` → Open a device terminal
 * `GET /cli/terminal` → Web Terminal
 * `POST /cli/send` → Send commands
 * `GET /cli/receive` → Receive output (long polling)
 * `GET /cli/session` → Session status
+* `POST /cli/logout` → Log out
 
 ### Utility API
 
 * `GET /api/json` → Returns IP, port, agent, and method
 * `GET /api/ip` → IP only
 * `GET /api/ua` → User-Agent only
-* `GET /api/headers` → HTTP headers
+* `GET /api/headers` → Read Request Headers
+
 ---
 
 ## ⚙️ Requirements
 
 * **Python 3.9+**
-* Libraries:
+* Libraries (see `requirements.txt`):
 
   * `flask`
   * `flask_cors`
+  * `requests`
+  * `psycopg[binary]`
+
+* Environment: `DATABASE_URL` pointing at the PostgreSQL database holding the `users` table.
 
 ---
 
 ## 💻 Using with OpenTTY
 
-You can use this to access your control your OpenTTY in dumbphones with only support for GPRS _no local WI-FI support_.
+You can use this to access and control your OpenTTY on dumbphones with only GPRS _no local WI-FI support_.
 **Note:** It requires OpenTTY 1.17 or newer with **Lua**
 
-1. Download `proxy.lua` script:
+1. Create your account at `http://opentty.fun/cli/register` (username + password).
 
-    * Package **WebProxy** at _Yang Package Manager_
-    * With curl `curl -o shprxy opentty.fun/apps/net/proxy.lua`
+2. Download `proxy.lua` script:
 
-2. Run Lua Script:
+   * Package **WebProxy** at _Yang Package Manager_
+   * Or with curl `curl -o shprxy opentty.fun/apps/27.1/net/proxy.lua`
 
-    * `shprxy [password]`
-    * It prints `WebProxy ID: [id]` use **id** and password to connect in [WebPanel](http://opentty.fun/cli/)
+3. Run Lua Script:
+
+   * `shprxy [webproxy-username]`
+   * The phone sends your WebProxy username (the `Password: ` prompt is kept for compatibility with older scripts).
+   * It prints `WebProxy ID: [id]`; the same ID shows up under **Your Devices** after logging in at [WebPanel](http://opentty.fun/cli/).
+   * If the username does not match a site account, the server rejects it and `shprxy` exits.
 
 ---
 
@@ -112,6 +129,7 @@ git clone http://github.com/mrlima4095/pproxy.git
 cd pproxy
 
 pip install -r requirements.txt
+export DATABASE_URL='postgresql://user:pass@host:5432/dbname'
 
 python app.py
 ```

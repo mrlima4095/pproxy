@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>WebProxy - Create account</title>
+
+    <style>
+        :root { --bg: #05060a; --neon-green: #00ff88; --neon-pink: #ff2d95; --mono: "Courier New", Monaco, monospace; }
+        html, body { height: 100%; margin: 0; background: linear-gradient(180deg,#02020b 0%, #071020 60%); font-family: var(--mono); color: var(--neon-green); }
+        .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(rgba(0,255,136,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,0,150,0.01) 1px, transparent 1px); background-size: 20px 20px, 150px 150px; opacity: 0.85; mix-blend-mode: screen; }
+        .container { position: relative; z-index: 2; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .card { width: 460px; max-width: 95%; background: linear-gradient(180deg, rgba(10,10,12,0.6), rgba(3,3,6,0.5)); border: 1px solid rgba(0,255,136,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.6); padding: 28px; border-radius: 12px; backdrop-filter: blur(6px); display: flex; flex-direction: column; gap: 14px; }
+        .logo .sig { font-size: 18px; letter-spacing: 2px; color: var(--neon-pink); }
+        .logo .sub { font-size: 12px; color: rgba(0,255,136,0.6); }
+        label { display: block; font-size: 12px; color: rgba(0,255,136,0.9); margin-bottom: 6px; }
+        input[type=text], input[type=password] { width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 6px; background: transparent; border: 1px solid rgba(0,255,136,0.06); color: var(--neon-green); outline: none; font-family: var(--mono); font-size: 14px; box-sizing: border-box; }
+        input::placeholder { color: rgba(0,255,136,0.25); }
+        .row { display: flex; gap: 8px; }
+        .row input { flex: 1; }
+        .preview { margin-top: 6px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.55); font-size: 12px; min-height: 44px; border: 1px dashed rgba(0,255,136,0.06); }
+        .errorBox { color: var(--neon-pink); }
+        button, a.btn { cursor: pointer; padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(0,255,136,0.2); background: linear-gradient(90deg, rgba(0,255,136,0.25), rgba(255,45,149,0.2)); color: var(--neon-green); font-weight: bold; letter-spacing: 1px; text-decoration: none; }
+        button:hover, a.btn:hover { background: linear-gradient(90deg, rgba(0,255,136,0.4), rgba(255,45,149,0.3)); }
+        .hint { font-size: 12px; color: rgba(0,255,136,0.35); }
+    </style>
+</head>
+<body>
+    <div class="bg" aria-hidden="true"></div>
+    <div class="container">
+        <div class="card" role="main">
+            <div class="logo">
+                <div class="sig">CREATE ACCOUNT</div>
+                <div class="sub">Use this username in shprxy on your phone</div>
+            </div>
+
+            <form action="/cli/register" method="POST" style="margin-top:6px;">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="2-32 letters, numbers, . _ -" required autocomplete="username">
+
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" placeholder="at least 4 characters" required autocomplete="new-password">
+
+                <div class="row">
+                    <a class="btn" href="/cli/">Back</a>
+                    <button type="submit">Create</button>
+                </div>
+
+                <div class="preview" aria-live="polite">
+                    {% for err in errors %}<div class="errorBox">{{ err }}</div>{% endfor %}
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

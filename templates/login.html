@@ -3,10 +3,10 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>WebProxy</title>
-    
+    <title>WebProxy - Login</title>
+
     <style>
-        :root { --bg: #05060a; --panel: #071018; --neon-green: #00ff88; --neon-pink: #ff2d95; --glass: rgba(255,255,255,0.03); --mono: "Courier New", Monaco, monospace; } 
+        :root { --bg: #05060a; --panel: #071018; --neon-green: #00ff88; --neon-pink: #ff2d95; --glass: rgba(255,255,255,0.03); --mono: "Courier New", Monaco, monospace; }
         html, body { height: 100%; margin: 0; background: linear-gradient(180deg,#02020b 0%, #071020 60%); font-family: var(--mono); color: var(--neon-green); }
 
         .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(rgba(0,255,136,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,0,150,0.01) 1px, transparent 1px); background-size: 20px 20px, 150px 150px; animation: drift 20s linear infinite; opacity: 0.85; mix-blend-mode: screen; }
@@ -24,13 +24,14 @@
 
         .row { display: flex; gap: 12px; align-items: center; }
         .hint{ font-size: 12px; color: rgba(0,255,136,0.35) }
-        .preview{ margin-top: 6px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.55); color: var(--neon-green); font-family: var(--mono); font-size: 12px; height: 88px; overflow: auto; border: 1px dashed rgba(0,255,136,0.06) }
+        .preview{ margin-top: 6px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.55); color: var(--neon-green); font-family: var(--mono); font-size: 12px; min-height: 44px; overflow: auto; border: 1px dashed rgba(0,255,136,0.06) }
+        .errorBox { color: var(--neon-pink); }
 
         .btn-row { display: flex; gap: 8px; align-items: stretch; }
         .btn-row input { flex: 1; }
         .btn-row button { height: 100%; padding: 12 14px; display: flex; align-items: center; justify-content: center; }
 
-        button {
+        button, a.btn {
             cursor: pointer;
             padding: 12px 18px;
             border-radius: 8px;
@@ -41,8 +42,12 @@
             letter-spacing: 1px;
             box-shadow: 0 6px 18px rgba(0,0,0,0.6);
             transition: 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
-        button:hover { background: linear-gradient(90deg, rgba(0,255,136,0.4), rgba(255,45,149,0.3)); transform: scale(1.03); }
+        button:hover, a.btn:hover { background: linear-gradient(90deg, rgba(0,255,136,0.4), rgba(255,45,149,0.3)); transform: scale(1.03); }
 
         .card:focus-within{ box-shadow: 0 0 40px rgba(0,255,136,0.06); border: 1px solid rgba(0,255,136,0.14) }
         .meta{ position: absolute; left: 18px; top: 14px; color: rgba(0,255,136,0.18); font-size: 11px; z-index: 3 }
@@ -50,7 +55,7 @@
 </head>
 <body>
     <div class="bg" aria-hidden="true"></div>
-    <div class="meta">WebProxy 1.0</div>
+    <div class="meta">WebProxy 2.0</div>
 
     <div class="container">
         <div class="card" role="main" aria-labelledby="title">
@@ -68,14 +73,14 @@
             </div>
 
             <form action="/cli/login" method="POST" style="margin-top:6px;">
-                <label for="conn_id">Connection ID</label>
-                <input id="conn_id" name="conn_id" type="text" placeholder="ex: a1b2c3d4" required autocomplete="off">
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" placeholder="your webproxy username" required autocomplete="username">
 
                 <label for="password">Password</label>
                 <div class="row btn-row">
                     <input id="password" name="password" type="password" placeholder="••••••••" required autocomplete="current-password">
                     <button type="button" onclick="location.href='/'">Back</button>
-                    <button type="submit">Connect</button>
+                    <button type="submit">Login</button>
                 </div>
 
                 <div class="preview" aria-live="polite">
@@ -88,30 +93,9 @@
                     {% endif %}
                 </div>
             </form>
+
+            <div class="hint">No account yet? <a class="btn" href="/cli/register">Create account</a></div>
         </div>
     </div>
-
-    <script>
-        function showError(msg) {
-            const preview = document.querySelector('.preview');
-            const div = document.createElement('div');
-            div.className = 'errorBox';
-            div.textContent = msg;
-            preview.appendChild(div);
-        }
-
-        const inputs = document.querySelectorAll('input');
-
-        inputs.forEach(i => { 
-            i.addEventListener('focus', () => { i.style.boxShadow = '0 0 24px rgba(0,255,136,0.06)'; });
-            i.addEventListener('blur', () => { i.style.boxShadow = ''; });
-        });
-
-        document.getElementById('conn_id').addEventListener('input', e=>{
-            const v = e.target.value.trim();
-
-            if (/^[0-9a-f]{8}$/i.test(v)) { document.getElementById('password').focus(); }
-        });
-    </script>
 </body>
 </html>
