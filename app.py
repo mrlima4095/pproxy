@@ -89,6 +89,19 @@ def check_user(username, password):
     return verify_password(password, row[0])
 
 
+def change_password(username, current_password, new_password):
+    if not check_user(username, current_password):
+        return 'Current password is incorrect'
+    if not isinstance(new_password, str) or len(new_password) < 4:
+        return 'New password must be at least 4 characters'
+
+    with db_lock:
+        with get_db() as conn:
+            conn.execute('UPDATE users SET password_hash = %s WHERE username = %s',
+                         (hash_password(new_password), username))
+    return None
+
+
 def device_connections(username):
     return [{'id': conn_id, 'addr': data['addr'], 'in_use': data['in_use']}
             for conn_id, data in connections.items()
@@ -188,6 +201,27 @@ def devices():
         return redirect('/cli/')
     return render_template('devices.html', username=session['username'],
                            devices=device_connections(session['username']))
+
+
+@app.route('/cli/password', methods=['GET', 'POST'])
+def change_password_page():
+    if 'username' not in session:
+        return redirect('/cli/')
+    errors = []
+    updated = False
+    if request.method == 'POST':
+        current_password = request.form.get('current_password', '')
+        new_password = request.form.get('new_password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        if new_password != confirm_password:
+            errors.append('New passwords do not match')
+        else:
+            error = change_password(session['username'], current_password, new_password)
+            if error:
+                errors.append(error)
+            else:
+                updated = True
+    return render_template('password.html', username=session['username'], errors=errors, updated=updated)
 
 
 @app.route('/cli/select', methods=['POST'])

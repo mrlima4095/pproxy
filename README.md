@@ -69,6 +69,7 @@ The system allows remote clients to connect to the server through **TCP**, while
 * `POST /cli/register` → Create account (username + password)
 * `POST /cli/login` → Site authentication
 * `GET /cli/devices` → Devices belonging to the logged-in account
+* `GET|POST /cli/password` → Change the logged-in account's password (current, new, confirm)
 * `POST /cli/select` → Open a device terminal
 * `GET /cli/terminal` → Web Terminal
 * `POST /cli/send` → Send commands
