@@ -63,9 +63,26 @@ The system allows remote clients to connect to the server through **TCP**, while
 
 ## 📡 Main Endpoints
 
+### Terminal CLI
+
+`cli.py` connects to the same account and device from the terminal:
+
+```bash
+python3 cli.py                       # log in, pick a device, open interactive shell
+python3 cli.py -u alice -p secret    # non-interactive credentials
+python3 cli.py --list                # list your online devices
+python3 cli.py --device a1b2c3d4     # attach directly to a device ID
+python3 cli.py register              # create an account
+python3 cli.py passwd                # change your password
+```
+
+Environment defaults: `PPROXY_URL` (`http://opentty.fun`), `PPROXY_USER`, `PPROXY_PASS`.
+Inside the shell, type `/exit` or press Ctrl-D to leave the device session.
+
 ### Web CLI
 
 * `GET /cli/` → Login page
+* `GET /cli/devices.json` → JSON list of the logged-in account's devices
 * `POST /cli/register` → Create account (username + password)
 * `POST /cli/login` → Site authentication
 * `GET /cli/devices` → Devices belonging to the logged-in account

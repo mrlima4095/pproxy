@@ -203,6 +203,13 @@ def devices():
                            devices=device_connections(session['username']))
 
 
+@app.route('/cli/devices.json')
+def devices_json():
+    if 'username' not in session:
+        return jsonify({'error': 'unauthorized'}), 401
+    return jsonify({'devices': device_connections(session['username'])})
+
+
 @app.route('/cli/password', methods=['GET', 'POST'])
 def change_password_page():
     if 'username' not in session:
