@@ -69,12 +69,20 @@ The system allows remote clients to connect to the server through **TCP**, while
 
 ```bash
 python3 cli.py                       # log in, pick a device, open interactive shell
-python3 cli.py -u alice -p secret    # non-interactive credentials
-python3 cli.py --list                # list your online devices
+python3 cli.py -u alice -p secret    # pass credentials and save them for next time
+python3 cli.py --list                # list your online devices (reuses saved login)
 python3 cli.py --device a1b2c3d4     # attach directly to a device ID
 python3 cli.py register              # create an account
-python3 cli.py passwd                # change your password
+python3 cli.py passwd                # change your password (updates saved login)
+python3 cli.py --forget              # erase saved credentials for the current URL
+python3 cli.py --no-save             # do not write credentials to disk this run
 ```
+
+Successful logins and registrations are saved per server URL in
+`~/.config/pproxy/credentials.json` (mode `0600`) so `cli.py` does not prompt
+again; `logout` removes the saved entry, `passwd` updates its password, and
+stale saved credentials trigger a single re-prompt. Override the file location
+with `PPROXY_CREDENTIALS`.
 
 Environment defaults: `PPROXY_URL` (`http://opentty.fun`), `PPROXY_USER`, `PPROXY_PASS`.
 Inside the shell, type `/exit` or press Ctrl-D to leave the device session.

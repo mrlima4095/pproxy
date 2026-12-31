@@ -7,8 +7,9 @@ interactive terminal against one of them using the same HTTP endpoints as
 the web panel.
 
 Examples:
-  python3 cli.py -u alice -p secret
-  python3 cli.py --list
+  python3 cli.py -u alice -p secret   # log in and remember the credentials
+  python3 cli.py --list               # reuse saved credentials
+  python3 cli.py --forget             # erase saved credentials for this URL
   python3 cli.py --url http://localhost:10141 -u alice --device a1b2c3d4
   python3 cli.py register
   python3 cli.py passwd
@@ -16,14 +17,69 @@ Examples:
 
 import argparse
 import getpass
+import json
 import os
 import re
 import sys
+import tempfile
 import threading
 
 import requests
 
 DEFAULT_URL = os.environ.get("PPROXY_URL", "http://opentty.fun")
+CREDENTIALS_FILE = os.environ.get(
+    "PPROXY_CREDENTIALS",
+    os.path.join(os.path.expanduser("~"), ".config", "pproxy", "credentials.json"),
+)
+
+
+def load_credentials(path=CREDENTIALS_FILE):
+    """Return saved {base_url: {'username': ..., 'password': ...}} entries."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _write_credentials(data, path=CREDENTIALS_FILE):
+    directory = os.path.dirname(path)
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".credentials-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def save_credentials(base_url, username, password, path=CREDENTIALS_FILE):
+    data = load_credentials(path)
+    data[base_url.rstrip("/")] = {"username": username, "password": password}
+    try:
+        _write_credentials(data, path)
+    except OSError as e:
+        print("cli: could not save credentials: " + str(e), file=sys.stderr)
+
+
+def forget_credentials(base_url, path=CREDENTIALS_FILE):
+    data = load_credentials(path)
+    if data.pop(base_url.rstrip("/"), None) is None:
+        return False
+    try:
+        _write_credentials(data, path)
+    except OSError as e:
+        print("cli: could not update credentials: " + str(e), file=sys.stderr)
+    return True
 
 
 def html_errors(text):
@@ -208,32 +264,72 @@ def main(argv=None):
                         help="WebProxy base URL (default: %(default)s)")
     parser.add_argument("-d", "--device", help="device ID to connect to")
     parser.add_argument("--list", action="store_true", help="list online devices and exit")
+    parser.add_argument("--forget", action="store_true",
+                        help="forget saved credentials for this URL and exit")
+    parser.add_argument("--no-save", action="store_true",
+                        help="do not save credentials to disk")
     args = parser.parse_args(argv)
     if args.list:
         args.action = "list"
 
     client = ProxyClient(args.url)
-    username = args.user or ask("Username: ")
+    key = client.base
+    entry = load_credentials().get(key, {})
+    if args.forget:
+        if forget_credentials(key):
+            print("Forgot saved credentials for " + key)
+        else:
+            print("No saved credentials for " + key)
+        return 0
+
+    username = args.user or entry.get("username") or ask("Username: ")
+    explicit_user = args.user is not None
+
+    def get_password():
+        if args.password is not None:
+            return args.password
+        if entry.get("username") == username.strip() and entry.get("password"):
+            return entry["password"]
+        return getpass.getpass("Password: ")
+
+    remember = not args.no_save
 
     try:
         if args.action == "register":
-            password = args.password or getpass.getpass("Password: ")
+            password = get_password()
             client.register(username.strip(), password)
             print("Registered as " + username.strip())
+            if remember:
+                save_credentials(key, username.strip(), password)
             return 0
 
-        password = args.password or getpass.getpass("Password: ")
-        client.login(username.strip(), password)
+        password = get_password()
+        used_saved = (args.password is None and not explicit_user
+                      and entry.get("username") == username.strip()
+                      and entry.get("password") == password)
+        try:
+            client.login(username.strip(), password)
+        except (RuntimeError, requests.RequestException) as e:
+            if not used_saved:
+                raise
+            print("cli: saved login failed (" + str(e) + "); please re-enter credentials")
+            username = ask("Username: ")
+            password = getpass.getpass("Password: ")
+            client.login(username.strip(), password)
 
         if args.action == "logout":
             client.logout()
+            forget_credentials(key)
             print("Logged out.")
             return 0
+        if remember:
+            save_credentials(key, username.strip(), password)
         if args.action == "passwd":
-            current = getpass.getpass("Current password: ")
             new = getpass.getpass("New password: ")
             confirm = getpass.getpass("Confirm new password: ")
-            client.change_password(current, new, confirm)
+            client.change_password(password, new, confirm)
+            if remember:
+                save_credentials(key, username.strip(), new)
             print("Password updated.")
             return 0
 
